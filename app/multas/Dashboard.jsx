@@ -44,6 +44,7 @@ const STAGE_GROUPS = {
 // Etapa "Deferidos" — contagem/lista próprias (fines com stage DEFERIDO), inclui cliente OU empresa.
 const DEFERIDO_INFO = { label: 'Deferidos', color: '#15803d', bg: 'rgba(21,128,61,0.08)' };
 const REAL_INFRATOR_INFO = { label: 'Real infrator', color: '#b45309', bg: 'rgba(245,158,11,0.12)' };
+const ADMIN_DASHBOARD_ROLES = ['master', 'admin', 'super_admin'];
 
 // Parsing date-only seguro: evita o shift de 1 dia ao interpretar "YYYY-MM-DD" como UTC.
 const formatDate = (v) => {
@@ -322,7 +323,16 @@ export default function MultasDashboard() {
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
-    if (userData) setCurrentUser(JSON.parse(userData));
+    const user = userData ? JSON.parse(userData) : null;
+    if (user) setCurrentUser(user);
+
+    // Perfis não administrativos veem apenas a tela de boas-vindas. Evita
+    // carregar os oito conjuntos de dados do dashboard administrativo para eles.
+    if (user && !ADMIN_DASHBOARD_ROLES.includes(user.role)) {
+      setLoading(false);
+      return;
+    }
+
     load();
   }, []);
 
@@ -359,7 +369,7 @@ export default function MultasDashboard() {
 
   // Dashboard administrativo: apenas master/admin. Demais veem as boas-vindas.
   // (O supervisor tem sua própria tela "Financeiro da Equipe" na Gestão.)
-  if (currentUser && !['master', 'admin', 'super_admin'].includes(currentUser.role)) {
+  if (currentUser && !ADMIN_DASHBOARD_ROLES.includes(currentUser.role)) {
     return <UserHome user={currentUser} />;
   }
 
