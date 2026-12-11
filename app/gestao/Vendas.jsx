@@ -331,6 +331,7 @@ export default function Vendas() {
         nextFrom={modal.nextFrom}
         responsibles={responsibles}
         canEditInstallments={canEditInstallments}
+        canChangeResponsible={canChangeInstallmentResponsible}
         defaultSellerId={selectedConsultant?.id || ((isConsultor || isSupervisor) ? user.id : '')}
         lockSeller={isConsultor}
         onClose={() => setModal(null)}
@@ -348,7 +349,7 @@ export default function Vendas() {
   );
 }
 
-function SaleModal({ sale, nextFrom, responsibles, canEditInstallments = false, defaultSellerId, lockSeller, onClose, onSubmit }) {
+function SaleModal({ sale, nextFrom, responsibles, canEditInstallments = false, canChangeResponsible = false, defaultSellerId, lockSeller, onClose, onSubmit }) {
   const source = sale || nextFrom;
   const nextNumber = nextFrom ? Number(nextFrom.next_installment_number) : null;
   const initialInstallment = Boolean(source?.installment_total);
@@ -458,7 +459,7 @@ function SaleModal({ sale, nextFrom, responsibles, canEditInstallments = false, 
         if (!succeeded) setSubmitting(false);
       }}>
         <div className="form-row">
-          <Field label="Responsável pela venda *"><select value={form.responsible_key} onChange={set('responsible_key')} disabled={lockSeller || Boolean(nextFrom)} required><option value="">Selecione...</option>{responsibles.map((item) => <option key={item.option_key} value={item.option_key}>{item.name}</option>)}</select></Field>
+          <Field label="Responsável pela venda *"><select value={form.responsible_key} onChange={set('responsible_key')} disabled={nextFrom ? !canChangeResponsible : lockSeller} required><option value="">Selecione...</option>{responsibles.map((item) => <option key={item.option_key} value={item.option_key}>{item.name}</option>)}</select></Field>
           <Field label={`${nextFrom ? 'Data do recebimento' : 'Data do fechamento'} *`}><input type="date" value={form.closed_at} onChange={set('closed_at')} required /></Field>
         </div>
         <div className="form-row">
