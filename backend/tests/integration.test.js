@@ -1423,13 +1423,14 @@ async function main() {
     payment_method: 'boleto', closing_method: 'remoto', is_settlement: true,
     late_charges_override_amount: 20,
   });
-  check('MASTER pode elevar manualmente os encargos e o valor fica registrado fora do principal',
+  check('MASTER pode elevar encargos sem somá-los ao principal nem gerar comissão abaixo do gatilho',
     masterOverridePlan.status === 201 && masterOverridePartial.status === 201 && masterOverrideReceipt.status === 201
       && Number(masterOverrideReceipt.json?.data?.amount) === 320
       && Number(masterOverrideReceipt.json?.data?.late_charges_amount) === 20
       && Number(masterOverrideReceipt.json?.data?.late_charges_override_amount) === 20
-      && Number(masterOverrideReceipt.json?.data?.commissionable_amount) === 300
-      && Number(masterOverrideReceipt.json?.data?.commission_amount) === 30,
+      && Number(masterOverrideReceipt.json?.data?.amount) - Number(masterOverrideReceipt.json?.data?.late_charges_amount) === 300
+      && Number(masterOverrideReceipt.json?.data?.commissionable_amount) === 0
+      && Number(masterOverrideReceipt.json?.data?.commission_amount) === 0,
     JSON.stringify({ plan: masterOverridePlan.json, partial: masterOverridePartial.json, receipt: masterOverrideReceipt.json }));
   const partialLateChargeAgenda = await api('GET', '/api/management/sales/installments?month=11&year=2026', tok(master));
   const partialLateChargeRow = partialLateChargeAgenda.json?.data?.find((row) => row.installment_plan_id === lateChargePlanId);
