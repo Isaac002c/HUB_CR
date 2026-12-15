@@ -2184,7 +2184,7 @@ async function deleteSale(id, tenantId) {
         const remainingAfterDelete = Number((Number(linkedSchedule.received_amount || 0) - currentPrincipal).toFixed(2));
         await client.query(
           `UPDATE sales_installment_schedule
-              SET received_amount = GREATEST($1, 0),
+              SET received_amount = GREATEST($1::numeric, 0::numeric),
                   status = CASE WHEN paid_sale_id = $2 THEN 'scheduled' ELSE status END,
                   paid_sale_id = CASE WHEN paid_sale_id = $2 THEN NULL ELSE paid_sale_id END,
                   updated_at = NOW()

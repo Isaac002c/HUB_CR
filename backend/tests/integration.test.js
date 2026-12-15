@@ -1479,6 +1479,61 @@ async function main() {
     && Number(reopenedAfterFeeDelete?.pending_amount) === 300,
   JSON.stringify({ deleteFeeReceipt: deleteFeeReceipt.json, reopenedAfterFeeDelete }));
 
+  const decimalReceiptPlan = await api('POST', '/api/management/sales', tok(master), {
+    seller_id: metaSeller.id, customer_name: 'Cliente de teste com recebimento decimal', service_name: 'Multa',
+    amount: 100, closed_at: '2026-10-01', installment_number: 1, installment_total: 3,
+    installment_frequency: 'monthly', payment_method: 'boleto', closing_method: 'remoto',
+    installment_schedule: [
+      { installment_number: 2, due_date: soon.substring(0, 10), expected_amount: 100 },
+      { installment_number: 3, due_date: futureDueDate(2), expected_amount: 100 },
+    ],
+  });
+  const decimalReceiptPlanId = decimalReceiptPlan.json?.data?.installment_plan_id;
+  const decimalPartialReceipt = await api('POST', '/api/management/sales', tok(master), {
+    seller_id: metaSeller.id, customer_name: 'Cliente de teste com recebimento decimal', service_name: 'Multa',
+    amount: 99.99, closed_at: soon.substring(0, 10), installment_number: 2, installment_total: 3,
+    installment_plan_id: decimalReceiptPlanId, installment_frequency: 'monthly',
+    payment_method: 'boleto', closing_method: 'remoto',
+  });
+  const decimalFinalReceipt = await api('POST', '/api/management/sales', tok(master), {
+    seller_id: metaSeller.id, customer_name: 'Cliente de teste com recebimento decimal', service_name: 'Multa',
+    amount: 0.01, closed_at: soon.substring(0, 10), installment_number: 2, installment_total: 3,
+    installment_plan_id: decimalReceiptPlanId, installment_frequency: 'monthly',
+    payment_method: 'boleto', closing_method: 'remoto',
+  });
+  const decimalDeleteSchedule = await appPool.query(
+    `SELECT id FROM sales_installment_schedule WHERE tenant_id=$1 AND installment_plan_id=$2 AND installment_number=2`,
+    [T1.id, decimalReceiptPlanId],
+  );
+  const decimalFinalDelete = await api('DELETE', `/api/management/sales/${decimalFinalReceipt.json?.data?.id}`, tok(master));
+  const decimalScheduleAfterDelete = (await appPool.query(
+    `SELECT received_amount, status, paid_sale_id FROM sales_installment_schedule WHERE id=$1`,
+    [decimalDeleteSchedule.rows[0]?.id],
+  )).rows[0];
+  check('excluir recebimento final com saldo decimal reabre a parcela sem erro de conversão inteiro',
+    decimalReceiptPlan.status === 201 && decimalPartialReceipt.status === 201 && decimalFinalReceipt.status === 201
+      && decimalFinalDelete.status === 200
+      && Number(decimalScheduleAfterDelete?.received_amount) === 99.99
+      && decimalScheduleAfterDelete?.status === 'scheduled'
+      && decimalScheduleAfterDelete?.paid_sale_id === null,
+    JSON.stringify({ plan: decimalReceiptPlan.json, partial: decimalPartialReceipt.json, final: decimalFinalReceipt.json, delete: decimalFinalDelete.json, schedule: decimalScheduleAfterDelete }));
+  const decimalPartialEdit = await api('PUT', `/api/management/sales/${decimalPartialReceipt.json?.data?.id}`, tok(master), {
+    amount: 90, closed_at: soon.substring(0, 10), payment_method: 'boleto', closing_method: 'remoto',
+  });
+  check('recebimento parcial fica editável depois de reabrir a cobrança', decimalPartialEdit.status === 200
+    && Number(decimalPartialEdit.json?.data?.amount) === 90,
+    JSON.stringify(decimalPartialEdit.json));
+  const decimalPartialDelete = await api('DELETE', `/api/management/sales/${decimalPartialReceipt.json?.data?.id}`, tok(master));
+  const decimalScheduleAfterAllDeletes = (await appPool.query(
+    `SELECT received_amount, status FROM sales_installment_schedule WHERE id=$1`,
+    [decimalDeleteSchedule.rows[0]?.id],
+  )).rows[0];
+  check('recebimento parcial pode ser excluído depois do último e o saldo previsto é restaurado',
+    decimalPartialDelete.status === 200
+      && Number(decimalScheduleAfterAllDeletes?.received_amount) === 0
+      && decimalScheduleAfterAllDeletes?.status === 'scheduled',
+    JSON.stringify({ delete: decimalPartialDelete.json, schedule: decimalScheduleAfterAllDeletes }));
+
   // ── FIM ──
   try { await server.stop(); } catch {}
   try { await pglite.close(); } catch {}
