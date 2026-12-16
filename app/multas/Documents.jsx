@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getFines, getFineDocumentsByFilter, addFineDocument, deleteFineDocument } from '../lib/finesAPI';
+import { uploadFile } from '../lib/uploadsAPI';
 
 const CATEGORY_LABELS = {
   defesa: 'Defesa',
@@ -28,6 +29,7 @@ export default function MultasDocuments() {
   const [formData, setFormData] = useState(emptyForm);
   const [selectedFile, setSelectedFile] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   // Filtros
   const [filterFineId, setFilterFineId] = useState('');
@@ -94,21 +96,24 @@ export default function MultasDocuments() {
     setSaving(true);
     try {
       let fileUrl = formData.file_url;
+      let fileName = formData.name;
+      let fileType = formData.file_type;
+      let fileSize = formData.file_size ? Number(formData.file_size) : null;
       if (selectedFile) {
-        // Converter para base64
-        fileUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.readAsDataURL(selectedFile);
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-        });
+        setUploading(true);
+        const uploaded = await uploadFile(selectedFile);
+        fileUrl = uploaded.url;
+        fileName = fileName || uploaded.originalName;
+        fileType = uploaded.mimeType;
+        fileSize = uploaded.size;
+        setUploading(false);
       }
 
       await addFineDocument(formData.fine_id, {
-        name: formData.name,
+        name: fileName,
         file_url: fileUrl,
-        file_type: formData.file_type || null,
-        file_size: formData.file_size ? parseInt(formData.file_size) : null,
+        file_type: fileType || null,
+        file_size: fileSize,
         category: formData.category
       });
 
@@ -119,6 +124,7 @@ export default function MultasDocuments() {
     } catch (err) {
       setError(err.message);
     } finally {
+      setUploading(false);
       setSaving(false);
     }
   };
@@ -326,7 +332,7 @@ export default function MultasDocuments() {
                   Cancelar
                 </button>
                 <button type="submit" className="btn-primary" disabled={saving}>
-                  {saving ? 'Salvando...' : 'Salvar'}
+                  {uploading ? 'Enviando arquivo...' : saving ? 'Salvando...' : 'Salvar'}
                 </button>
               </div>
             </form>

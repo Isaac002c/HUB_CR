@@ -8,7 +8,15 @@ const crypto  = require('crypto');
 const ALLOWED_MIMES = [
   'application/pdf',
   'image/jpeg', 'image/jpg', 'image/png', 'image/webp',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
 ];
+const ALLOWED_EXTENSIONS = new Set([
+  '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.docx', '.xls', '.xlsx', '.txt',
+]);
 const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
 
 const storage = multer.diskStorage({
@@ -28,8 +36,9 @@ const upload = multer({
   storage,
   limits: { fileSize: MAX_SIZE },
   fileFilter: (req, file, cb) => {
-    if (!ALLOWED_MIMES.includes(file.mimetype)) {
-      return cb(new Error('Tipo de arquivo não permitido. Use PDF, JPG ou PNG.'));
+    const extension = path.extname(file.originalname).toLowerCase();
+    if (!ALLOWED_MIMES.includes(file.mimetype) && !ALLOWED_EXTENSIONS.has(extension)) {
+      return cb(new Error('Tipo de arquivo não permitido. Use PDF, imagem, Word, Excel ou TXT.'));
     }
     cb(null, true);
   },
