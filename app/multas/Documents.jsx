@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { getFines, getFineDocuments, addFineDocument, deleteFineDocument, DOCUMENT_CATEGORIES } from '../lib/finesAPI';
-import { getClients } from '../lib/clientsAPI';
+import { getFines, getFineDocumentsByFilter, addFineDocument, deleteFineDocument } from '../lib/finesAPI';
 
 const CATEGORY_LABELS = {
   defesa: 'Defesa',
@@ -22,7 +21,6 @@ const emptyForm = {
 
 export default function MultasDocuments() {
   const [fines, setFines] = useState([]);
-  const [clients, setClients] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -35,27 +33,12 @@ export default function MultasDocuments() {
   const [filterFineId, setFilterFineId] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
 
-  const loadAllDocuments = useCallback(async (finesList) => {
+  const loadDocuments = useCallback(async (fineId = null, category = null) => {
     try {
-      // Busca documentos de cada multa em paralelo
-      const results = await Promise.all(
-        finesList.map(async (fine) => {
-          try {
-            const docs = await getFineDocuments(fine.id);
-            return (docs || []).map(doc => ({
-              ...doc,
-              fine_number: fine.fine_number,
-              client_name: fine.client_name,
-              fine_id: fine.id
-            }));
-          } catch {
-            return [];
-          }
-        })
-      );
-      setDocuments(results.flat());
+      setError(null);
+      setDocuments(await getFineDocumentsByFilter({ fineId, category }) || []);
     } catch (err) {
-      console.error('Erro ao carregar documentos:', err);
+      setError(err.message);
     }
   }, []);
 
@@ -63,49 +46,31 @@ export default function MultasDocuments() {
     try {
       setLoading(true);
       setError(null);
-      const [finesData, clientsData] = await Promise.all([getFines(), getClients()]);
+      const [finesData, documentsData] = await Promise.all([
+        getFines(),
+        getFineDocumentsByFilter(),
+      ]);
       setFines(finesData || []);
-      setClients(clientsData || []);
-      // Carregar todos os documentos de todas as multas
-      await loadAllDocuments(finesData || []);
+      setDocuments(documentsData || []);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [loadAllDocuments]);
+  }, []);
 
   useEffect(() => {
     loadInitial();
   }, [loadInitial]);
 
-  const loadDocumentsForFine = async (fineId) => {
-    try {
-      const fine = fines.find(f => f.id === fineId);
-      const docs = await getFineDocuments(fineId, filterCategory || null);
-      setDocuments((docs || []).map(doc => ({
-        ...doc,
-        fine_number: fine?.fine_number,
-        client_name: fine?.client_name,
-        fine_id: fineId
-      })));
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   const applyFilters = async () => {
-    if (filterFineId) {
-      await loadDocumentsForFine(filterFineId);
-    } else {
-      await loadAllDocuments(fines);
-    }
+    await loadDocuments(filterFineId || null, filterCategory || null);
   };
 
   const clearFilters = async () => {
     setFilterFineId('');
     setFilterCategory('');
-    await loadAllDocuments(fines);
+    await loadDocuments();
   };
 
   const handleFileChange = (e) => {

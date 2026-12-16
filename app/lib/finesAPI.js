@@ -106,6 +106,15 @@ export const getFineDocuments = async (fineId, category = null) => {
   return (await apiRequest(`/api/fines/${fineId}/documents${params}`)).data;
 };
 
+// Listar documentos do tenant em uma única consulta, com filtros opcionais.
+export const getFineDocumentsByFilter = async ({ fineId, category } = {}) => {
+  const params = new URLSearchParams();
+  if (fineId) params.set('fine_id', fineId);
+  if (category) params.set('category', category);
+  const query = params.toString();
+  return (await apiRequest(`/api/fines/documents${query ? `?${query}` : ''}`)).data;
+};
+
 // Adicionar documento
 export const addFineDocument = async (fineId, documentData) =>
   (await apiRequest(`/api/fines/${fineId}/documents`, {

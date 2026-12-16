@@ -1,5 +1,29 @@
 // URLs relativas — o Next.js proxy (next.config.js rewrites) encaminha para o backend
 const API_URL = '';
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+export const fetchWithTimeout = async (url, options = {}) => {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal: callerSignal, ...fetchOptions } = options;
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutSeconds = Math.ceil(timeoutMs / 1000);
+  const abortFromCaller = () => controller.abort(callerSignal.reason);
+
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener('abort', abortFromCaller, { once: true });
+
+  try {
+    return await fetch(url, { ...fetchOptions, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted && !callerSignal?.aborted) {
+      throw new Error(`A solicitação demorou mais de ${timeoutSeconds} segundos. Verifique sua conexão e tente novamente.`);
+    }
+    throw error;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
+  }
+};
 
 const getAuthHeaders = () => {
   if (typeof window !== 'undefined') {
@@ -27,7 +51,7 @@ const getAuthHeaders = () => {
 };
 
 export const apiRequest = async (endpoint, options = {}) => {
-  const res = await fetch(`${API_URL}${endpoint}`, {
+  const res = await fetchWithTimeout(`${API_URL}${endpoint}`, {
     method: options.method || 'GET',
     headers: {
       ...getAuthHeaders(),
@@ -35,6 +59,8 @@ export const apiRequest = async (endpoint, options = {}) => {
     },
     credentials: 'include',
     body: options.body ? JSON.stringify(options.body) : undefined,
+    timeoutMs: options.timeoutMs,
+    signal: options.signal,
   });
 
   const text = await res.text();
@@ -56,7 +82,7 @@ export const apiRequest = async (endpoint, options = {}) => {
 };
 
 export const downloadApiFile = async (endpoint, fallbackName = 'download', options = {}) => {
-  const res = await fetch(`${API_URL}${endpoint}`, {
+  const res = await fetchWithTimeout(`${API_URL}${endpoint}`, {
     method: options.method || 'GET',
     headers: {
       ...getAuthHeaders(),
@@ -64,6 +90,8 @@ export const downloadApiFile = async (endpoint, fallbackName = 'download', optio
     },
     credentials: 'include',
     body: options.body ? JSON.stringify(options.body) : undefined,
+    timeoutMs: options.timeoutMs ?? 120_000,
+    signal: options.signal,
   });
 
   if (!res.ok) {

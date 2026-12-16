@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from './api.js';
+
 const getToken = () => {
   if (typeof window === 'undefined') return '';
   return (
@@ -26,11 +28,12 @@ export const uploadFile = async (file) => {
   const token = getToken();
   const uploadUrl = getUploadUrl();
 
-  const res = await fetch(uploadUrl, {
+  const res = await fetchWithTimeout(uploadUrl, {
     method: 'POST',
     headers: { ...(token && { Authorization: `Bearer ${token}` }) },
     credentials: 'include',
     body: formData,
+    timeoutMs: 120_000,
   });
 
   const text = await res.text();

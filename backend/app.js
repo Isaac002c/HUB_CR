@@ -109,9 +109,28 @@ app.use((req, res, next) => {
 // RATE LIMIT GLOBAL
 // ============================================
 
+// Registra lentidão, bloqueios e erros sem incluir parâmetros da URL nos logs.
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+  res.once('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    if (durationMs >= 2000 || res.statusCode === 429 || res.statusCode >= 500) {
+      console.warn('[API SLOW/ERROR]', {
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Math.round(durationMs),
+      });
+    }
+  });
+  next();
+});
+
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: process.env.NODE_ENV === 'test' ? 1000 : 200, // limite normal permanece em 200 por IP
+  // O escritório compartilha IP; 200 requisições bloqueavam a equipe durante o uso normal.
+  max: 2000,
+  skip: () => process.env.NODE_ENV === 'test',
   message: { success: false, message: 'Muitas requisições. Tente mais tarde.' },
   standardHeaders: true,
   legacyHeaders: false,

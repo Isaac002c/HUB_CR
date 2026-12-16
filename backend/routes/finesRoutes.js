@@ -32,6 +32,24 @@ router.get('/', checkPermission('fines:read'), async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 });
+
+// GET /api/fines/documents - Listar documentos do tenant em uma consulta.
+router.get('/documents', checkPermission('fines:read'), async (req, res) => {
+  try {
+    const { fine_id, category } = req.query;
+    if (fine_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(fine_id)) {
+      return res.status(400).json({ success: false, error: 'Identificador de multa inválido.' });
+    }
+    const documents = await fineDocumentModel.getDocumentsByTenant(req.tenantId, {
+      fine_id: fine_id || null,
+      category: category || null,
+    });
+    return res.json({ success: true, data: documents });
+  } catch (err) {
+    console.error('Erro ao buscar documentos das multas:', err.message);
+    return res.status(500).json({ success: false, error: 'Não foi possível carregar os documentos.' });
+  }
+});
  
 // GET /api/fines/stats - Estatísticas de multas
 router.get('/stats', checkPermission('fines:read'), async (req, res) => {

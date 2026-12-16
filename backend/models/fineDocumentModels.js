@@ -46,6 +46,34 @@ const getDocumentsByFine = async (fine_id, tenant_id) => {
   return result.rows;
 };
 
+// READ - Listar documentos do tenant em lote, evitando uma consulta por multa.
+const getDocumentsByTenant = async (tenant_id, { fine_id, category } = {}) => {
+  const conditions = ['fd.tenant_id = $1'];
+  const params = [tenant_id];
+
+  if (fine_id) {
+    params.push(fine_id);
+    conditions.push(`fd.fine_id = $${params.length}`);
+  }
+  if (category) {
+    params.push(category);
+    conditions.push(`fd.category = $${params.length}`);
+  }
+
+  const result = await pool.query(
+    `SELECT fd.*, f.fine_number, c.name AS client_name
+       FROM fine_documents fd
+       INNER JOIN fines f
+         ON f.id = fd.fine_id AND f.tenant_id = fd.tenant_id
+       LEFT JOIN clients c
+         ON c.id = f.client_id AND c.tenant_id = f.tenant_id
+      WHERE ${conditions.join(' AND ')}
+      ORDER BY fd.uploaded_at DESC, fd.created_at DESC`,
+    params
+  );
+  return result.rows;
+};
+
 // READ - Buscar documento por ID
 const getDocumentById = async (id, tenant_id) => {
   const result = await pool.query(
@@ -101,6 +129,7 @@ const deleteDocumentsByFine = async (fine_id, tenant_id) => {
 module.exports = {
   createFineDocument,
   getDocumentsByFine,
+  getDocumentsByTenant,
   getDocumentById,
   getDocumentsByCategory,
   countDocumentsByFine,
