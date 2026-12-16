@@ -17,7 +17,7 @@ const ALLOWED_MIMES = [
 const ALLOWED_EXTENSIONS = new Set([
   '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.doc', '.docx', '.xls', '.xlsx', '.txt',
 ]);
-const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_SIZE = 50 * 1024 * 1024; // 50 MiB por arquivo
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -68,7 +68,7 @@ router.post('/', upload.single('file'), (req, res) => {
 // Tratamento de erros do multer
 router.use((err, req, res, next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ success: false, error: 'Arquivo muito grande. Tamanho máximo: 10MB.' });
+    return res.status(413).json({ success: false, error: 'Arquivo muito grande. Limite máximo: 50 MB por arquivo.' });
   }
   return res.status(400).json({ success: false, error: err.message || 'Erro no upload' });
 });

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getFines, getFineDocumentsByFilter, addFineDocument, deleteFineDocument } from '../lib/finesAPI';
-import { uploadFile } from '../lib/uploadsAPI';
+import { uploadFile, MAX_UPLOAD_SIZE_LABEL } from '../lib/uploadsAPI';
 
 const CATEGORY_LABELS = {
   defesa: 'Defesa',
@@ -293,7 +293,7 @@ export default function MultasDocuments() {
                 </select>
               </div>
               <div className="form-group">
-                <label>Selecionar Arquivo</label>
+                <label>Selecionar Arquivo (máx. {MAX_UPLOAD_SIZE_LABEL})</label>
                 <input
                   type="file"
                   onChange={handleFileChange}

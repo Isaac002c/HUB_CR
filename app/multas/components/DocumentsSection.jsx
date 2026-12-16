@@ -12,7 +12,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { getDocuments, createDocument, deleteDocument } from '../../lib/documentsAPI';
-import { uploadFile } from '../../lib/uploadsAPI';
+import { uploadFile, MAX_UPLOAD_SIZE_LABEL } from '../../lib/uploadsAPI';
 import RenameDocumentModal from './RenameDocumentModal';
 
 export default function DocumentsSection({ scope, title = 'Documentos', subtitle = null, docTypes = [], isAdmin = false, lockedCategory = null, excludeCategories = [] }) {
@@ -146,7 +146,7 @@ export default function DocumentsSection({ scope, title = 'Documentos', subtitle
             {error && <div className="error-message" style={{ margin: '0 0 12px', fontSize: 13 }}>{error}</div>}
             <form onSubmit={save} className="modal-form">
               <div className="form-group">
-                <label>Arquivo (PDF, JPG, PNG · máx. 10 MB)</label>
+                <label>Arquivo (PDF, JPG, PNG · máx. {MAX_UPLOAD_SIZE_LABEL})</label>
                 <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFile(e.target.files[0] || null)} />
               </div>
               {lockedCategory ? (

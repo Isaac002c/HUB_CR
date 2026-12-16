@@ -8,7 +8,7 @@ import { getServicesByClient, deleteService, getServiceTypes } from '../../../li
 import { getContractsByService, createContract, updateContract, deleteContract, patchContractProtocol } from '../../../lib/contractsAPI';
 import { getDocumentsByClient, createDocument, deleteDocument } from '../../../lib/documentsAPI';
 import RenameDocumentModal from '../../components/RenameDocumentModal';
-import { uploadFile } from '../../../lib/uploadsAPI';
+import { uploadFile, MAX_UPLOAD_SIZE_LABEL } from '../../../lib/uploadsAPI';
 import { listByFine, createProtocol, updateProtocol, deleteProtocol, sendProtocolEmail, getProtocolEmailHistory } from '../../../lib/fineProtocolsAPI';
 import { requestDeletion } from '../../../lib/approvalsAPI';
 import { getGeneratedDocumentTemplates, generateClientDocument } from '../../../lib/generatedDocumentsAPI';
@@ -1494,7 +1494,7 @@ export default function ClientDetail() {
                     <line x1="12" y1="3" x2="12" y2="15"/>
                   </svg>
                   <span style={{ fontSize: 13, color: docFile ? '#16a34a' : '#94a3b8' }}>
-                    {docFile ? docFile.name : 'Selecionar PDF, JPG ou PNG (máx. 10 MB)'}
+                    {docFile ? docFile.name : `Selecionar PDF, JPG ou PNG (máx. ${MAX_UPLOAD_SIZE_LABEL})`}
                   </span>
                 </label>
               </div>
@@ -1629,7 +1629,7 @@ function ProtocolItemForm({ form, setForm, onSubmit, onCancel, submitting, uploa
           <label style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 10px', background:'#fff', border:'1px dashed #cbd5e1', borderRadius:6, cursor:'pointer' }}>
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display:'none' }} onChange={e=>handleFileUpload(e, setForm)} disabled={uploadingId==='uploading'} />
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span style={{ fontSize:11, color:'#94a3b8' }}>{uploadingId==='uploading'?'Enviando...':'Anexar PDF, JPG ou PNG (máx. 10 MB)'}</span>
+            <span style={{ fontSize:11, color:'#94a3b8' }}>{uploadingId==='uploading'?'Enviando...':`Anexar PDF, JPG ou PNG (máx. ${MAX_UPLOAD_SIZE_LABEL})`}</span>
           </label>
         )}
       </div>

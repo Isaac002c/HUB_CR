@@ -1,5 +1,8 @@
 import { fetchWithTimeout } from './api.js';
 
+export const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024;
+export const MAX_UPLOAD_SIZE_LABEL = '50 MB';
+
 const getToken = () => {
   if (typeof window === 'undefined') return '';
   return (
@@ -22,6 +25,11 @@ const getUploadUrl = () => {
 };
 
 export const uploadFile = async (file) => {
+  if (!file) throw new Error('Selecione um arquivo para enviar.');
+  if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+    throw new Error(`O arquivo excede o limite de ${MAX_UPLOAD_SIZE_LABEL} por arquivo.`);
+  }
+
   const formData = new FormData();
   formData.append('file', file);
 
